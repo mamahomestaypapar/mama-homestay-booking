@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { api } from '@/lib/api';
+import { DEMO_PROFILE } from '@/lib/demo';
 
 const AuthContext = createContext(null);
 
@@ -25,7 +26,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) {
-      setState({ loading: false, session: null, profile: null, error: null, notConfigured: true });
+      setState({ loading: false, session: { demo: true }, profile: DEMO_PROFILE, error: null, demo: true });
       return undefined;
     }
     sb.auth.getSession().then(({ data }) => load(data.session));
@@ -39,7 +40,9 @@ export function AuthProvider({ children }) {
   }, [load]);
 
   const signOut = useCallback(async () => {
-    await getSupabase()?.auth.signOut();
+    const sb = getSupabase();
+    if (!sb) return; // mod demo: tiada log keluar
+    await sb.auth.signOut();
     setState({ loading: false, session: null, profile: null, error: null });
   }, []);
 

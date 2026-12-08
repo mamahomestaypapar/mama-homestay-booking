@@ -7,7 +7,7 @@ import { useAuth } from './AuthProvider';
 import { HOMESTAY_NAME } from '@/lib/config';
 
 export default function Shell({ children, admin = false }) {
-  const { loading, session, profile, error, signOut } = useAuth();
+  const { loading, session, profile, error, signOut, demo } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -54,6 +54,11 @@ export default function Shell({ children, admin = false }) {
           </Link>
         ))}
       </nav>
+      {demo && (
+        <div className="alert warn" style={{ margin: 0, borderRadius: 0, textAlign: 'center' }}>
+          <b>MOD DEMO</b> · data contoh sahaja. Masukkan key Supabase &amp; Google dalam Netlify untuk guna sebenar.
+        </div>
+      )}
       <main className="container">{children}</main>
     </>
   );
