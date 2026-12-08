@@ -1,0 +1,7 @@
+node_modules
+.next
+.env
+.env.local
+*.json.key
+service-account*.json
+.vercel
