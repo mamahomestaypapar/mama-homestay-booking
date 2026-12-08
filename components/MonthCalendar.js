@@ -63,7 +63,6 @@ export default function MonthCalendar({ month, onMonthChange, blocked = {}, chec
         <span className="l-free">Kosong</span>
         <span className="l-hold">HOLD</span>
         <span className="l-booked">Penuh</span>
-        <span className="l-cal">Google Calendar</span>
       </div>
     </div>
   );

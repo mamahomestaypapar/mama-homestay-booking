@@ -20,7 +20,7 @@ const EMPTY_FORM = {
   bookingFee: '',
 };
 
-const CONFLICT_LABEL = { HOLD: 'dalam HOLD', CONFIRMED: 'sudah ditempah', CALENDAR: 'ditanda dalam Google Calendar' };
+const CONFLICT_LABEL = { HOLD: 'dalam HOLD', CONFIRMED: 'sudah ditempah', CALENDAR: 'sudah ditempah' };
 
 export default function HomePage() {
   return (

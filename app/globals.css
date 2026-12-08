@@ -130,7 +130,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft)
 .cal .day.past { background: #fff; color: #cbd5e1; cursor: default; }
 .cal .day.HOLD { background: var(--amber-soft); color: var(--amber); }
 .cal .day.CONFIRMED { background: var(--red-soft); color: var(--red); }
-.cal .day.CALENDAR { background: #e0e7ff; color: #3730a3; }
+.cal .day.CALENDAR { background: var(--red-soft); color: var(--red); }
 .cal .day.inrange { outline: 2px solid var(--brand); outline-offset: -2px; }
 .cal .day.sel { background: var(--brand); color: #fff; }
 .cal .blank { aspect-ratio: 1 / 1; }
@@ -139,7 +139,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft)
 .legend .l-free::before { background: var(--green-soft); border: 1px solid #86efac; }
 .legend .l-hold::before { background: var(--amber-soft); border: 1px solid #fcd34d; }
 .legend .l-booked::before { background: var(--red-soft); border: 1px solid #fca5a5; }
-.legend .l-cal::before { background: #e0e7ff; border: 1px solid #a5b4fc; }
 
 /* Booking card */
 .bk-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
