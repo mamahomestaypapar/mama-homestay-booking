@@ -24,6 +24,10 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const sb = getSupabase();
+    if (!sb) {
+      setState({ loading: false, session: null, profile: null, error: null, notConfigured: true });
+      return undefined;
+    }
     sb.auth.getSession().then(({ data }) => load(data.session));
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
@@ -35,7 +39,7 @@ export function AuthProvider({ children }) {
   }, [load]);
 
   const signOut = useCallback(async () => {
-    await getSupabase().auth.signOut();
+    await getSupabase()?.auth.signOut();
     setState({ loading: false, session: null, profile: null, error: null });
   }, []);
 

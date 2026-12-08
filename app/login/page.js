@@ -8,7 +8,7 @@ import { HOMESTAY_NAME } from '@/lib/config';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { session, loading } = useAuth();
+  const { session, loading, notConfigured } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,6 +22,11 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError('');
+    if (!getSupabase()) {
+      setBusy(false);
+      setError('Setup belum lengkap: key Supabase belum dimasukkan dalam Netlify.');
+      return;
+    }
     const { error: err } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (err) {
@@ -35,6 +40,12 @@ export default function LoginPage() {
     <div className="login-wrap">
       <h1>{HOMESTAY_NAME}</h1>
       <p className="muted" style={{ textAlign: 'center' }}>Log masuk agent</p>
+      {notConfigured && (
+        <div className="alert warn">
+          <strong>Setup belum lengkap</strong>
+          Masukkan environment variables (Supabase &amp; Google) dalam Netlify, kemudian deploy semula.
+        </div>
+      )}
       <form className="card" onSubmit={submit}>
         <label htmlFor="email">Email</label>
         <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
