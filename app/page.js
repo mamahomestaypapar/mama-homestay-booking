@@ -121,7 +121,9 @@ function BookingFlow() {
       setDone({ booking, warning });
       loadMonth(month);
     } catch (e2) {
-      if (e2.status === 409) {
+      if (e2.status === 409 && e2.data?.limit) {
+        setResult({ available: false, nights: 1, conflicts: [], suggestions: [], limit: e2.data.limit });
+      } else if (e2.status === 409) {
         setResult({
           available: false,
           nights: diffDays(checkIn, checkOut),
@@ -212,7 +214,14 @@ function BookingFlow() {
       {checking && <div className="alert info">Menyemak tarikh…</div>}
       {error && <div className="alert error">{error}</div>}
 
-      {result && !result.available && (
+      {result && result.limit && (
+        <div className="alert error">
+          <strong>❌ Had booking 1 malam dicapai</strong>
+          {result.limit.message}
+        </div>
+      )}
+
+      {result && !result.available && !result.limit && (
         <div className="alert error">
           <strong>❌ Tarikh tidak tersedia</strong>
           {result.message && result.message !== 'Tarikh tidak tersedia.' && <div>{result.message}</div>}
@@ -241,6 +250,12 @@ function BookingFlow() {
           <div className="alert ok">
             <strong>✅ Tarikh tersedia</strong>
             {formatDate(checkIn)} → {formatDate(checkOut)} · {result.nights} malam
+            {result.oneNight && (
+              <div className="small mt">
+                Booking 1 malam anda bulan ini: {result.oneNight.used}/{result.oneNight.limit}
+                {result.oneNight.used + 1 >= result.oneNight.limit ? ' (ini yang terakhir)' : ''}
+              </div>
+            )}
           </div>
 
           <form className="card" onSubmit={submit}>

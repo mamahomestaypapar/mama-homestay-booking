@@ -6,6 +6,7 @@ import { upsertEvent } from '@/lib/gcal';
 import { audit } from '@/lib/audit';
 import { BOOKING_SELECT, flatten } from '@/lib/bookings';
 import { HOLD_HOURS } from '@/lib/config';
+import { checkOneNightLimit } from '@/lib/limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,9 @@ export const GET = handle(async (req) => {
 export const POST = handle(async (req) => {
   const { profile, sb } = await requireUser(req);
   const row = validateBooking(await readJson(req));
+
+  const limit = await checkOneNightLimit(sb, profile, row.check_in, row.check_out);
+  if (limit) throw new HttpError(409, limit.message, { limit });
 
   await expireHolds(sb);
   const avail = await checkAvailability(sb, row.check_in, row.check_out);

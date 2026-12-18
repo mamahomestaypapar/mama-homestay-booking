@@ -3,6 +3,8 @@ import { getBlockedNights, checkAvailability } from '@/lib/availability';
 import { expireHolds } from '@/lib/expire';
 import { todayMY, addMonths } from '@/lib/dates';
 import { validateDates } from '@/lib/validate';
+import { checkOneNightLimit, oneNightUsage } from '@/lib/limits';
+import { diffDays } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,11 +23,19 @@ export const GET = handle(async (req) => {
 
 // POST /api/availability { checkIn, checkOut }
 export const POST = handle(async (req) => {
-  const { sb } = await requireUser(req);
+  const { sb, profile } = await requireUser(req);
   const { checkIn, checkOut } = await readJson(req);
   validateDates(checkIn, checkOut);
 
+  const limit = await checkOneNightLimit(sb, profile, checkIn, checkOut);
+  if (limit) {
+    return Response.json({ available: false, nights: 1, conflicts: [], suggestions: [], limit });
+  }
+
   await expireHolds(sb);
   const result = await checkAvailability(sb, checkIn, checkOut);
+  if (result.available && profile.role !== 'admin' && diffDays(checkIn, checkOut) === 1) {
+    result.oneNight = await oneNightUsage(sb, profile.id, checkIn);
+  }
   return Response.json(result);
 });
