@@ -7,6 +7,9 @@ import { audit } from '@/lib/audit';
 import { BOOKING_SELECT, flatten } from '@/lib/bookings';
 import { HOLD_HOURS } from '@/lib/config';
 import { checkOneNightLimit } from '@/lib/limits';
+import { loadPricing, upsertCustomer } from '@/lib/pricingStore';
+import { computeQuote, commissionFor } from '@/lib/pricing';
+import { formatRM } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,11 +49,33 @@ export const POST = handle(async (req) => {
     });
   }
 
+  // Harga: kira harga sistem & minimum, kunci booking fee, kira komisen
+  const pricing = await loadPricing(sb, row.check_in, row.check_out);
+  const quote = computeQuote({ checkIn: row.check_in, checkOut: row.check_out, pax: row.pax, ...pricing });
+  const total = row.total_price === null ? quote.systemPrice : row.total_price;
+  if (total < quote.minPrice) {
+    throw new HttpError(
+      400,
+      `Harga terlalu rendah. Harga minimum untuk ${quote.nightCount} malam ialah ${formatRM(quote.minPrice)}.`
+    );
+  }
+  const commission = commissionFor(total, quote.systemPrice, pricing.settings);
+  const customerId = await upsertCustomer(sb, row.customer_name, row.customer_phone);
+
   const now = new Date();
   const { data, error } = await sb
     .from('bookings')
     .insert({
       ...row,
+      total_price: total,
+      booking_fee: quote.bookingFee,
+      customer_id: customerId,
+      system_price: quote.systemPrice,
+      min_price: quote.minPrice,
+      pax_charge: quote.paxCharge,
+      price_breakdown: { groups: quote.groups, paxExtra: quote.paxExtra },
+      commission_rate: commission.rate,
+      commission_amount: commission.amount,
       agent_id: profile.id,
       status: 'HOLD',
       hold_expires_at: new Date(now.getTime() + HOLD_HOURS * 3600 * 1000).toISOString(),
@@ -82,7 +107,7 @@ export const POST = handle(async (req) => {
     bookingId: booking.id,
     actorId: profile.id,
     action: 'CREATE',
-    details: { check_in: row.check_in, check_out: row.check_out, customer: row.customer_name, harga: row.total_price, fee: row.booking_fee },
+    details: { check_in: row.check_in, check_out: row.check_out, customer: row.customer_name, harga: total, harga_sistem: quote.systemPrice, komisen: `${commission.rate}%` },
   });
 
   return Response.json({ booking, warning }, { status: 201 });

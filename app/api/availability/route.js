@@ -5,6 +5,7 @@ import { todayMY, addMonths } from '@/lib/dates';
 import { validateDates } from '@/lib/validate';
 import { checkOneNightLimit, oneNightUsage } from '@/lib/limits';
 import { diffDays } from '@/lib/dates';
+import { loadPricing } from '@/lib/pricingStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,10 @@ export const POST = handle(async (req) => {
   const result = await checkAvailability(sb, checkIn, checkOut);
   if (result.available && profile.role !== 'admin' && diffDays(checkIn, checkOut) === 1) {
     result.oneNight = await oneNightUsage(sb, profile.id, checkIn);
+  }
+  if (result.available) {
+    // Data harga untuk dikira di browser (ikut pax yang agent isi)
+    result.pricing = await loadPricing(sb, checkIn, checkOut);
   }
   return Response.json(result);
 });

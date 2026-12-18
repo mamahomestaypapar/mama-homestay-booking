@@ -106,6 +106,14 @@ export default function BookingCard({ booking: b, isAdmin, onChanged }) {
         <div><span>Harga:</span> {formatRM(b.total_price)}</div>
         <div><span>Fee:</span> {formatRM(b.booking_fee)}</div>
         {isAdmin && <div><span>Agent:</span> {b.agent_name || '-'}</div>}
+        {isAdmin && b.system_price != null && (
+          <div><span>Harga sistem:</span> {formatRM(b.system_price)}</div>
+        )}
+        {isAdmin && b.commission_amount != null && (
+          <div>
+            <span>Komisen:</span> {formatRM(b.commission_amount)} ({Number(b.commission_rate)}%)
+          </div>
+        )}
         <div><span>Resit:</span> {b.receipt_path ? 'Ada' : 'Tiada'}</div>
       </div>
       {b.remark && <div className="small"><span className="muted">Remark:</span> {b.remark}</div>}

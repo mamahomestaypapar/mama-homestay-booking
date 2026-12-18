@@ -7,7 +7,8 @@ import MonthCalendar from '@/components/MonthCalendar';
 import { api } from '@/lib/api';
 import { waLink } from '@/lib/whatsapp';
 import { todayMY, diffDays, formatDate, formatDateTime, formatRM } from '@/lib/dates';
-import { BASE_PRICE, MAX_PAX, HOLD_HOURS, PURPOSES } from '@/lib/config';
+import { MAX_PAX, HOLD_HOURS, PURPOSES } from '@/lib/config';
+import { computeQuote } from '@/lib/pricing';
 
 const EMPTY_FORM = {
   customerName: '',
@@ -17,7 +18,6 @@ const EMPTY_FORM = {
   purpose: PURPOSES[0],
   remark: '',
   totalPrice: '',
-  bookingFee: '',
 };
 
 const CONFLICT_LABEL = { HOLD: 'dalam HOLD', CONFIRMED: 'sudah ditempah', CALENDAR: 'sudah ditempah' };
@@ -67,9 +67,7 @@ function BookingFlow() {
     try {
       const res = await api('/api/availability', { method: 'POST', body: { checkIn: ci, checkOut: co } });
       setResult(res);
-      if (res.available && BASE_PRICE > 0) {
-        setForm((f) => ({ ...f, totalPrice: String(res.nights * BASE_PRICE) }));
-      }
+      setForm((f) => ({ ...f, totalPrice: '' }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -100,8 +98,21 @@ function BookingFlow() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  // Harga sistem dikira semula setiap kali pax berubah
+  const quote =
+    result && result.available && result.pricing && checkIn && checkOut
+      ? computeQuote({ checkIn, checkOut, pax: form.pax, ...result.pricing })
+      : null;
+  const entered = form.totalPrice === '' ? null : Number(form.totalPrice);
+  const belowMin = quote && entered !== null && entered < quote.minPrice;
+  const belowSystem = quote && entered !== null && !belowMin && entered < quote.systemPrice;
+
   async function submit(e) {
     e.preventDefault();
+    if (belowMin) {
+      setError(`Harga terlalu rendah. Harga minimum ialah ${formatRM(quote.minPrice)}.`);
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -287,19 +298,60 @@ function BookingFlow() {
             <label htmlFor="rm">Remark</label>
             <textarea id="rm" placeholder="Cth: datang lewat malam, perlukan tilam tambahan" value={form.remark} onChange={set('remark')} />
 
-            <div className="grid2">
-              <div>
-                <label htmlFor="tp">Harga dibayar (RM) *</label>
-                <input id="tp" required type="number" inputMode="decimal" min="0" step="0.01" value={form.totalPrice} onChange={set('totalPrice')} />
+            {quote && (
+              <div className="price-box mt2">
+                <div className="row between">
+                  <span>Harga sistem ({quote.nightCount} malam)</span>
+                  <b className="price-total">{formatRM(quote.systemPrice)}</b>
+                </div>
+                {quote.groups.map((g) => (
+                  <div key={`${g.type}${g.rate}${g.label}`} className="row between small muted">
+                    <span>
+                      {g.count} × {g.type === 'SPECIAL' ? g.label : g.type === 'WEEKEND' ? 'Weekend' : 'Weekday'} @ {formatRM(g.rate)}
+                    </span>
+                    <span>{formatRM(g.count * g.rate)}</span>
+                  </div>
+                ))}
+                {quote.paxCharge > 0 && (
+                  <div className="row between small muted">
+                    <span>
+                      Caj pax tambahan: {quote.paxExtra} pax × {formatRM(quote.settings.paxFee)} × {quote.nightCount} malam
+                    </span>
+                    <span>{formatRM(quote.paxCharge)}</span>
+                  </div>
+                )}
+                {quote.minPrice < quote.systemPrice && (
+                  <div className="small mt">Harga minimum dibenarkan: <b>{formatRM(quote.minPrice)}</b></div>
+                )}
+                {quote.minPrice >= quote.systemPrice && (
+                  <div className="small mt">Harga tidak boleh kurang daripada harga sistem.</div>
+                )}
               </div>
-              <div>
-                <label htmlFor="bf">Booking fee (RM)</label>
-                <input id="bf" type="number" inputMode="decimal" min="0" step="0.01" value={form.bookingFee} onChange={set('bookingFee')} />
-              </div>
-            </div>
-            {BASE_PRICE > 0 && (
-              <div className="small muted">Harga asas {formatRM(BASE_PRICE)} × {result.nights} malam = {formatRM(BASE_PRICE * result.nights)}</div>
             )}
+
+            <label htmlFor="tp">Harga dibayar (RM)</label>
+            <input
+              id="tp"
+              type="number"
+              inputMode="decimal"
+              min={quote ? quote.minPrice : 0}
+              step="0.01"
+              placeholder={quote ? String(quote.systemPrice) : ''}
+              value={form.totalPrice}
+              onChange={set('totalPrice')}
+            />
+            <div className="small muted">Biarkan kosong untuk guna harga sistem.</div>
+            {belowMin && (
+              <div className="alert error small">Bawah harga minimum. Paling rendah {formatRM(quote.minPrice)}.</div>
+            )}
+            {belowSystem && (
+              <div className="alert warn small">Harga di bawah harga sistem. Komisen anda akan dikurangkan.</div>
+            )}
+
+            <div className="row between mt">
+              <span>Booking fee (tetap)</span>
+              <b>{formatRM(quote ? quote.bookingFee : 0)}</b>
+            </div>
 
             <label htmlFor="rc">Resit booking fee (jika ada)</label>
             <input id="rc" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} />
@@ -309,7 +361,7 @@ function BookingFlow() {
               tarikh dibuka semula secara automatik.
             </div>
 
-            <button className="btn primary block" disabled={submitting}>
+            <button className="btn primary block" disabled={submitting || belowMin}>
               {submitting ? 'Menyimpan…' : 'Hantar booking'}
             </button>
           </form>

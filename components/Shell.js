@@ -35,7 +35,13 @@ export default function Shell({ children, admin = false }) {
     { href: '/bookings', label: 'Booking Saya' },
   ];
   if (profile.role === 'admin') {
-    links.push({ href: '/admin', label: 'Semua Booking' }, { href: '/admin/agents', label: 'Agent' });
+    links.push(
+      { href: '/admin', label: 'Semua Booking' },
+      { href: '/admin/commission', label: 'Komisen' },
+      { href: '/admin/pricing', label: 'Harga' },
+      { href: '/admin/customers', label: 'Customer' },
+      { href: '/admin/agents', label: 'Agent' }
+    );
   }
 
   return (
