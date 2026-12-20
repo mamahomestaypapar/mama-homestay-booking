@@ -8,10 +8,10 @@ import { formatDate, formatDateTime, diffDays, formatRM } from '@/lib/dates';
 import { STATUS_LABEL } from '@/lib/config';
 
 const ACTION_LABEL = {
-  CREATE: 'Booking dibuat (HOLD)',
-  CONFIRM: 'Fee diterima – DISAHKAN',
+  CREATE: 'Tempahan dibuat (LOCK)',
+  CONFIRM: 'Deposit diterima – DISAHKAN',
   CANCEL: 'Dibatalkan',
-  EXPIRE: 'HOLD tamat – tarikh dibuka semula',
+  EXPIRE: 'Tempoh lock tamat – tarikh dibuka semula',
   UPLOAD_RECEIPT: 'Resit dimuat naik',
 };
 
@@ -100,12 +100,13 @@ export default function BookingCard({ booking: b, isAdmin, onChanged }) {
 
       <div className="bk-meta">
         <div><span>Telefon:</span> {b.customer_phone}</div>
-        <div><span>Pax:</span> {b.pax}</div>
+        <div><span>Tetamu:</span> {b.pax} orang</div>
         <div><span>Kereta:</span> {b.cars}</div>
         <div><span>Tujuan:</span> {b.purpose || '-'}</div>
         <div><span>Harga:</span> {formatRM(b.total_price)}</div>
-        <div><span>Fee:</span> {formatRM(b.booking_fee)}</div>
-        {isAdmin && <div><span>Agent:</span> {b.agent_name || '-'}</div>}
+        <div><span>Jumlah:</span> {formatRM(Number(b.total_price) + Number(b.booking_fee))}</div>
+        <div><span>Deposit:</span> {formatRM(b.booking_fee)}</div>
+        {isAdmin && <div><span>Ejen:</span> {b.agent_name || '-'}</div>}
         {isAdmin && b.system_price != null && (
           <div><span>Harga sistem:</span> {formatRM(b.system_price)}</div>
         )}
@@ -116,15 +117,15 @@ export default function BookingCard({ booking: b, isAdmin, onChanged }) {
         )}
         <div><span>Resit:</span> {b.receipt_path ? 'Ada' : 'Tiada'}</div>
       </div>
-      {b.remark && <div className="small"><span className="muted">Remark:</span> {b.remark}</div>}
+      {b.remark && <div className="small"><span className="muted">Catatan:</span> {b.remark}</div>}
       <div className="small muted mt">Dibuat {formatDateTime(b.created_at)}</div>
 
       {msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
 
       {ask === 'confirm' && (
         <div className="alert info">
-          <strong>Sahkan booking fee diterima?</strong>
-          <label>Booking fee diterima (RM)</label>
+          <strong>Sahkan deposit diterima?</strong>
+          <label>Deposit diterima (RM)</label>
           <input type="number" inputMode="decimal" min="0" step="0.01" value={fee} onChange={(e) => setFee(e.target.value)} />
           <div className="row mt">
             <button className="btn success" disabled={!!busy} onClick={confirm}>
@@ -137,7 +138,7 @@ export default function BookingCard({ booking: b, isAdmin, onChanged }) {
 
       {ask === 'cancel' && (
         <div className="alert error">
-          <strong>Batalkan booking ini?</strong>
+          <strong>Batalkan tempahan ini?</strong>
           Tarikh akan dibuka semula untuk agent lain.
           <div className="row mt">
             <button className="btn danger" disabled={!!busy} onClick={cancel}>
@@ -150,14 +151,14 @@ export default function BookingCard({ booking: b, isAdmin, onChanged }) {
 
       <div className="bk-actions">
         {canConfirm && !ask && (
-          <button className="btn success sm" onClick={() => setAsk('confirm')}>✓ Fee Diterima</button>
+          <button className="btn success sm" onClick={() => setAsk('confirm')}>✓ Deposit Diterima</button>
         )}
         {['HOLD', 'CONFIRMED'].includes(b.status) && (
           <a className="btn wa sm" href={waLink(b)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         )}
         {canUpload && (
           <label className="btn sm" style={{ margin: 0 }}>
-            {busy === 'upload' ? 'Memuat naik…' : b.receipt_path ? 'Tukar resit' : 'Upload resit'}
+            {busy === 'upload' ? 'Memuat naik…' : b.receipt_path ? 'Tukar resit' : 'Muat naik resit'}
             <input type="file" accept="image/*,application/pdf" onChange={upload} style={{ display: 'none' }} />
           </label>
         )}

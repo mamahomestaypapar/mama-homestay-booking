@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
 import { api } from '@/lib/api';
 import { todayMY, addMonths, monthName, formatDate, formatRM, diffDays } from '@/lib/dates';
+import Loading from '@/components/Loading';
 
 export default function CommissionPage() {
   return (
@@ -37,7 +38,7 @@ function Commission() {
 
   return (
     <>
-      <h1>Komisen agent</h1>
+      <h1>Komisen ejen</h1>
 
       <div className="card">
         <div className="cal-head" style={{ marginBottom: 0 }}>
@@ -46,23 +47,23 @@ function Commission() {
           <button className="btn sm" onClick={() => setMonth(addMonths(month, 1))}>›</button>
         </div>
         <div className="small muted mt">
-          Dikira ikut bulan <b>check-in</b>. Hanya booking <b>DISAHKAN</b> dikira komisen.
+          Dikira ikut bulan <b>tarikh masuk</b>. Hanya tempahan <b>DISAHKAN</b> dikira komisen.
           {s && <> Ikut harga sistem: <b>{s.commissionFull}%</b> · Bawah harga sistem: <b>{s.commissionReduced}%</b>.</>}
         </div>
       </div>
 
       {error && <div className="alert error">{error}</div>}
-      {!data && !error && <p className="muted">Memuatkan…</p>}
+      {!data && !error && <Loading />}
 
       {data && (
         <>
           <div className="stats">
             <div className="stat"><b>{formatRM(data.totals.commission)}</b><span>Jumlah komisen</span></div>
             <div className="stat"><b>{formatRM(data.totals.sales)}</b><span>Jualan disahkan</span></div>
-            <div className="stat"><b>{data.totals.confirmed}</b><span>Booking disahkan</span></div>
+            <div className="stat"><b>{data.totals.confirmed}</b><span>Tempahan disahkan</span></div>
           </div>
 
-          {data.agents.length === 0 && <p className="muted">Tiada agent.</p>}
+          {data.agents.length === 0 && <p className="muted">Tiada ejen.</p>}
 
           {data.agents.map((g) => (
             <div key={g.agent_id} className="card">
@@ -75,7 +76,7 @@ function Commission() {
                   </div>
                   {g.pending > 0 && (
                     <div className="small" style={{ color: 'var(--amber)' }}>
-                      {g.pending} HOLD belum disahkan (anggaran {formatRM(g.pendingCommission)})
+                      {g.pending} LOCK belum disahkan (anggaran {formatRM(g.pendingCommission)})
                     </div>
                   )}
                 </div>
@@ -87,7 +88,7 @@ function Commission() {
 
               {g.bookings.length > 0 && (
                 <button className="link small mt" onClick={() => setOpen(open === g.agent_id ? null : g.agent_id)}>
-                  {open === g.agent_id ? 'Tutup senarai' : `Lihat ${g.bookings.length} booking`}
+                  {open === g.agent_id ? 'Tutup senarai' : `Lihat ${g.bookings.length} tempahan`}
                 </button>
               )}
 
@@ -97,7 +98,7 @@ function Commission() {
                     <thead>
                       <tr>
                         <th>Tarikh</th>
-                        <th>Customer</th>
+                        <th>Pelanggan</th>
                         <th className="num">Harga</th>
                         <th className="num">Sistem</th>
                         <th className="num">Komisen</th>

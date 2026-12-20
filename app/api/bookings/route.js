@@ -51,7 +51,7 @@ export const POST = handle(async (req) => {
 
   // Harga: kira harga sistem & minimum, kunci booking fee, kira komisen
   const pricing = await loadPricing(sb, row.check_in, row.check_out);
-  const quote = computeQuote({ checkIn: row.check_in, checkOut: row.check_out, pax: row.pax, ...pricing });
+  const quote = computeQuote({ checkIn: row.check_in, checkOut: row.check_out, pax: row.pax, purpose: row.purpose, ...pricing });
   const total = row.total_price === null ? quote.systemPrice : row.total_price;
   if (total < quote.minPrice) {
     throw new HttpError(
@@ -85,7 +85,7 @@ export const POST = handle(async (req) => {
 
   if (error) {
     if (error.code === '23P01') {
-      throw new HttpError(409, 'Tarikh ini baru sahaja diambil oleh booking lain. Sila pilih tarikh lain.');
+      throw new HttpError(409, 'Tarikh ini baru sahaja diambil oleh tempahan lain. Sila pilih tarikh lain.');
     }
     throw error;
   }
@@ -100,7 +100,7 @@ export const POST = handle(async (req) => {
     }
   } catch (e) {
     console.error('Google Calendar gagal', e);
-    warning = 'Booking disimpan, tetapi gagal masuk Google Calendar. Admin akan semak.';
+    warning = 'Tempahan disimpan, tetapi gagal masuk Google Calendar. Admin akan semak.';
   }
 
   await audit(sb, {

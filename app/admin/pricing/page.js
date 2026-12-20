@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
 import { api } from '@/lib/api';
 import { formatDate, formatRM } from '@/lib/dates';
+import Loading from '@/components/Loading';
 
 export default function PricingPage() {
   return (
@@ -14,11 +15,12 @@ export default function PricingPage() {
 }
 
 const FIELDS = [
-  { key: 'weekday', label: 'Harga weekday semalam (Isnin–Jumaat malam)', unit: 'RM' },
-  { key: 'weekend', label: 'Harga weekend semalam (Sabtu & Ahad malam)', unit: 'RM' },
-  { key: 'paxThreshold', label: 'Pax percuma maksimum (caj bermula selepas ini)', unit: 'pax' },
-  { key: 'paxFee', label: 'Caj pax tambahan (seorang, setiap malam)', unit: 'RM' },
-  { key: 'bookingFee', label: 'Booking fee tetap', unit: 'RM' },
+  { key: 'weekday', label: 'Harga hari biasa semalam (Isnin–Jumaat malam)', unit: 'RM' },
+  { key: 'weekend', label: 'Harga hujung minggu semalam (Sabtu & Ahad malam)', unit: 'RM' },
+  { key: 'paxThreshold', label: 'Bilangan tetamu tanpa caj (caj dikenakan selepas angka ini)', unit: 'orang' },
+  { key: 'paxFee', label: 'Caj tetamu tambahan (seorang, sekali bagi setiap tempahan)', unit: 'RM' },
+  { key: 'bookingFee', label: 'Deposit biasa (untuk lock tarikh)', unit: 'RM' },
+  { key: 'bookingFeeEvent', label: 'Deposit untuk kenduri / majlis', unit: 'RM' },
   { key: 'min3to9', label: 'Harga minimum semalam: 3–9 malam', unit: 'RM' },
   { key: 'min10plus', label: 'Harga minimum semalam: 10 malam ke atas', unit: 'RM' },
   { key: 'commissionFull', label: 'Komisen jika ikut harga sistem', unit: '%' },
@@ -56,7 +58,7 @@ function Pricing() {
     setMsg(null);
     try {
       await api('/api/pricing', { method: 'PUT', body: { settings } });
-      setMsg({ type: 'ok', text: 'Setting harga disimpan. Berkuat kuasa serta-merta untuk booking baru.' });
+      setMsg({ type: 'ok', text: 'Tetapan harga disimpan. Berkuat kuasa serta-merta untuk tempahan baharu.' });
       load();
     } catch (e2) {
       setMsg({ type: 'error', text: e2.message });
@@ -89,11 +91,11 @@ function Pricing() {
   }
 
   if (error) return <div className="alert error">{error}</div>;
-  if (!settings) return <p className="muted">Memuatkan…</p>;
+  if (!settings) return <Loading />;
 
   return (
     <>
-      <h1>Setting harga</h1>
+      <h1>Tetapan harga</h1>
 
       <form className="card" onSubmit={save}>
         <h2>Harga & komisen</h2>
@@ -115,10 +117,10 @@ function Pricing() {
           </div>
         ))}
         <div className="small muted mt">
-          Peraturan minimum: 1–2 malam tidak boleh kurang daripada harga sistem. Caj pax tambahan sentiasa ditambah ke harga minimum.
+          Peraturan minimum: 1–2 malam tidak boleh kurang daripada harga sistem. Caj tetamu tambahan sentiasa ditambah ke harga minimum.
         </div>
         {msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
-        <button className="btn primary block mt" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan setting harga'}</button>
+        <button className="btn primary block mt" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan tetapan harga'}</button>
       </form>
 
       <div className="card">

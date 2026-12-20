@@ -61,7 +61,7 @@ export default function MonthCalendar({ month, onMonthChange, blocked = {}, chec
       </div>
       <div className="legend">
         <span className="l-free">Kosong</span>
-        <span className="l-hold">HOLD</span>
+        <span className="l-hold">Di-lock</span>
         <span className="l-booked">Penuh</span>
       </div>
     </div>

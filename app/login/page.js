@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/components/AuthProvider';
 import { HOMESTAY_NAME } from '@/lib/config';
+import Loading from '@/components/Loading';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function LoginPage() {
     const { error: err } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (err) {
-      setError(/invalid/i.test(err.message) ? 'Email atau password salah.' : err.message);
+      setError(/invalid/i.test(err.message) ? 'Email atau kata laluan salah.' : err.message);
       return;
     }
     router.replace('/');
@@ -38,8 +39,10 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
+      {(loading || busy) && <Loading text={busy ? 'Sedang log masuk…' : undefined} />}
+      <img src="/logo.png" alt={HOMESTAY_NAME} className="login-logo" />
       <h1>{HOMESTAY_NAME}</h1>
-      <p className="muted" style={{ textAlign: 'center' }}>Log masuk agent</p>
+      <p className="muted" style={{ textAlign: 'center' }}>Log masuk ejen</p>
       {notConfigured && (
         <div className="alert warn">
           <strong>Setup belum lengkap</strong>
@@ -49,12 +52,12 @@ export default function LoginPage() {
       <form className="card" onSubmit={submit}>
         <label htmlFor="email">Email</label>
         <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">Kata laluan</label>
         <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <div className="alert error">{error}</div>}
         <button className="btn primary block mt2" disabled={busy}>{busy ? 'Sedang log masuk…' : 'Log masuk'}</button>
       </form>
-      <p className="muted small" style={{ textAlign: 'center' }}>Lupa password? Hubungi admin.</p>
+      <p className="muted small" style={{ textAlign: 'center' }}>Lupa kata laluan? Hubungi admin.</p>
     </div>
   );
 }

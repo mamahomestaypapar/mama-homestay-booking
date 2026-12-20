@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Shell from '@/components/Shell';
 import MonthCalendar from '@/components/MonthCalendar';
+import Loading from '@/components/Loading';
 import { api } from '@/lib/api';
 import { waLink } from '@/lib/whatsapp';
 import { todayMY, diffDays, formatDate, formatDateTime, formatRM } from '@/lib/dates';
-import { MAX_PAX, HOLD_HOURS, PURPOSES } from '@/lib/config';
+import { HOLD_HOURS, PURPOSES } from '@/lib/config';
 import { computeQuote } from '@/lib/pricing';
 
 const EMPTY_FORM = {
@@ -20,7 +21,7 @@ const EMPTY_FORM = {
   totalPrice: '',
 };
 
-const CONFLICT_LABEL = { HOLD: 'dalam HOLD', CONFIRMED: 'sudah ditempah', CALENDAR: 'sudah ditempah' };
+const CONFLICT_LABEL = { HOLD: 'sedang di-lock', CONFIRMED: 'sudah ditempah', CALENDAR: 'sudah ditempah' };
 
 export default function HomePage() {
   return (
@@ -34,6 +35,7 @@ function BookingFlow() {
   const [month, setMonth] = useState(() => todayMY().slice(0, 7));
   const [blocked, setBlocked] = useState({});
   const [calLoading, setCalLoading] = useState(false);
+  const [firstLoad, setFirstLoad] = useState(true);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [result, setResult] = useState(null);
@@ -53,6 +55,7 @@ function BookingFlow() {
       setError(e.message);
     } finally {
       setCalLoading(false);
+      setFirstLoad(false);
     }
   }, []);
 
@@ -101,11 +104,12 @@ function BookingFlow() {
   // Harga sistem dikira semula setiap kali pax berubah
   const quote =
     result && result.available && result.pricing && checkIn && checkOut
-      ? computeQuote({ checkIn, checkOut, pax: form.pax, ...result.pricing })
+      ? computeQuote({ checkIn, checkOut, pax: form.pax, purpose: form.purpose, ...result.pricing })
       : null;
   const entered = form.totalPrice === '' ? null : Number(form.totalPrice);
   const belowMin = quote && entered !== null && entered < quote.minPrice;
   const belowSystem = quote && entered !== null && !belowMin && entered < quote.systemPrice;
+  const stayPrice = quote ? (entered !== null && entered >= 0 ? entered : quote.systemPrice) : 0;
 
   async function submit(e) {
     e.preventDefault();
@@ -126,7 +130,7 @@ function BookingFlow() {
           await api(`/api/bookings/${booking.id}/receipt`, { method: 'POST', form: fd });
           booking = { ...booking, receipt_path: 'uploaded' };
         } catch (upErr) {
-          warning = `Booking berjaya, tetapi resit gagal dimuat naik: ${upErr.message} Cuba lagi di "Booking Saya".`;
+          warning = `Tempahan berjaya, tetapi resit gagal dimuat naik: ${upErr.message} Cuba lagi di "Tempahan Saya".`;
         }
       }
       setDone({ booking, warning });
@@ -165,8 +169,8 @@ function BookingFlow() {
     return (
       <>
         <div className="alert ok">
-          <strong>✅ Booking berjaya disimpan (HOLD)</strong>
-          Tarikh ditahan sehingga <b>{formatDateTime(b.hold_expires_at)}</b>. Booking fee perlu diterima sebelum masa ini,
+          <strong>✅ Tempahan berjaya disimpan (LOCK)</strong>
+          Tarikh di-lock sehingga <b>{formatDateTime(b.hold_expires_at)}</b>. Booking fee perlu diterima sebelum masa ini,
           jika tidak tarikh akan dibuka semula secara automatik.
         </div>
         {done.warning && <div className="alert warn">{done.warning}</div>}
@@ -176,17 +180,18 @@ function BookingFlow() {
             {formatDate(b.check_in)} → {formatDate(b.check_out)} · {diffDays(b.check_in, b.check_out)} malam
           </div>
           <div className="bk-meta">
-            <div><span>Pax:</span> {b.pax}</div>
+            <div><span>Tetamu:</span> {b.pax} orang</div>
             <div><span>Kereta:</span> {b.cars}</div>
             <div><span>Harga:</span> {formatRM(b.total_price)}</div>
-            <div><span>Fee:</span> {formatRM(b.booking_fee)}</div>
+            <div><span>Deposit:</span> {formatRM(b.booking_fee)}</div>
+            <div><span>Jumlah perlu dibayar:</span> <b>{formatRM(Number(b.total_price) + Number(b.booking_fee))}</b></div>
           </div>
           <a className="btn wa block" href={waLink(b)} target="_blank" rel="noopener noreferrer">
             Hantar ringkasan ke WhatsApp customer
           </a>
           <div className="row mt">
-            <button className="btn grow" onClick={reset}>+ Booking baru</button>
-            <Link className="btn grow" href="/bookings">Booking Saya</Link>
+            <button className="btn grow" onClick={reset}>+ Tempahan baharu</button>
+            <Link className="btn grow" href="/bookings">Tempahan Saya</Link>
           </div>
         </div>
       </>
@@ -195,11 +200,14 @@ function BookingFlow() {
 
   return (
     <>
+      {firstLoad && <Loading />}
+      {submitting && <Loading text="Menghantar tempahan…" />}
+      {checking && <Loading text="Menyemak tarikh…" />}
       <h1>Semak tarikh</h1>
 
       <div className="card">
         <p className="small muted" style={{ marginTop: 0 }}>
-          Tekan tarikh <b>check-in</b>, kemudian tarikh <b>check-out</b>.
+          Tekan <b>tarikh masuk</b>, kemudian <b>tarikh keluar</b>.
         </p>
         <MonthCalendar
           month={month}
@@ -212,11 +220,11 @@ function BookingFlow() {
         />
         <div className="grid2 mt">
           <div>
-            <label htmlFor="ci">Check-in</label>
+            <label htmlFor="ci">Tarikh masuk</label>
             <input id="ci" type="date" min={todayMY()} value={checkIn} onChange={(e) => { setCheckIn(e.target.value); if (checkOut && e.target.value >= checkOut) setCheckOut(''); }} />
           </div>
           <div>
-            <label htmlFor="co">Check-out</label>
+            <label htmlFor="co">Tarikh keluar</label>
             <input id="co" type="date" min={checkIn || todayMY()} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
           </div>
         </div>
@@ -227,7 +235,7 @@ function BookingFlow() {
 
       {result && result.limit && (
         <div className="alert error">
-          <strong>❌ Had booking 1 malam dicapai</strong>
+          <strong>❌ Had tempahan 1 malam dicapai</strong>
           {result.limit.message}
         </div>
       )}
@@ -270,9 +278,9 @@ function BookingFlow() {
           </div>
 
           <form className="card" onSubmit={submit}>
-            <h2>Maklumat customer</h2>
+            <h2>Maklumat pelanggan</h2>
 
-            <label htmlFor="nm">Nama customer *</label>
+            <label htmlFor="nm">Nama pelanggan *</label>
             <input id="nm" required value={form.customerName} onChange={set('customerName')} autoComplete="off" />
 
             <label htmlFor="ph">No. telefon (WhatsApp) *</label>
@@ -280,23 +288,36 @@ function BookingFlow() {
 
             <div className="grid2">
               <div>
-                <label htmlFor="pax">Pax *</label>
-                <input id="pax" required type="number" inputMode="numeric" min="1" max={MAX_PAX || undefined} value={form.pax} onChange={set('pax')} />
+                <label htmlFor="pax">Bilangan tetamu *</label>
+                <input id="pax" required type="number" inputMode="numeric" min="1" value={form.pax} onChange={set('pax')} />
               </div>
               <div>
-                <label htmlFor="cars">Kereta</label>
+                <label htmlFor="cars">Bilangan kereta</label>
                 <input id="cars" type="number" inputMode="numeric" min="0" value={form.cars} onChange={set('cars')} />
               </div>
             </div>
-            {MAX_PAX > 0 && <div className="small muted">Maksimum {MAX_PAX} pax.</div>}
+            {quote && (
+              <div className="small muted">
+                Melebihi {quote.settings.paxThreshold} orang: caj tambahan {formatRM(quote.settings.paxFee)} seorang.
+              </div>
+            )}
+            {quote && quote.paxExtra > 0 && (
+              <div className="alert warn small">
+                {form.pax} orang melebihi had {quote.settings.paxThreshold} orang sebanyak {quote.paxExtra} orang.
+                Caj tambahan <b>{formatRM(quote.paxCharge)}</b> dikenakan.
+              </div>
+            )}
 
             <label htmlFor="pp">Tujuan</label>
             <select id="pp" value={form.purpose} onChange={set('purpose')}>
               {PURPOSES.map((p) => <option key={p}>{p}</option>)}
             </select>
+            {quote && quote.isEvent && (
+              <div className="small muted">Deposit untuk kenduri / majlis ialah {formatRM(quote.bookingFee)}.</div>
+            )}
 
-            <label htmlFor="rm">Remark</label>
-            <textarea id="rm" placeholder="Cth: datang lewat malam, perlukan tilam tambahan" value={form.remark} onChange={set('remark')} />
+            <label htmlFor="rm">Catatan</label>
+            <textarea id="rm" placeholder="Cth: sampai lewat malam, perlukan tilam tambahan" value={form.remark} onChange={set('remark')} />
 
             {quote && (
               <div className="price-box mt2">
@@ -304,28 +325,11 @@ function BookingFlow() {
                   <span>Harga sistem ({quote.nightCount} malam)</span>
                   <b className="price-total">{formatRM(quote.systemPrice)}</b>
                 </div>
-                {quote.groups.map((g) => (
-                  <div key={`${g.type}${g.rate}${g.label}`} className="row between small muted">
-                    <span>
-                      {g.count} × {g.type === 'SPECIAL' ? g.label : g.type === 'WEEKEND' ? 'Weekend' : 'Weekday'} @ {formatRM(g.rate)}
-                    </span>
-                    <span>{formatRM(g.count * g.rate)}</span>
-                  </div>
-                ))}
-                {quote.paxCharge > 0 && (
-                  <div className="row between small muted">
-                    <span>
-                      Caj pax tambahan: {quote.paxExtra} pax × {formatRM(quote.settings.paxFee)} × {quote.nightCount} malam
-                    </span>
-                    <span>{formatRM(quote.paxCharge)}</span>
-                  </div>
-                )}
-                {quote.minPrice < quote.systemPrice && (
-                  <div className="small mt">Harga minimum dibenarkan: <b>{formatRM(quote.minPrice)}</b></div>
-                )}
-                {quote.minPrice >= quote.systemPrice && (
-                  <div className="small mt">Harga tidak boleh kurang daripada harga sistem.</div>
-                )}
+                <div className="small">
+                  {quote.minPrice < quote.systemPrice
+                    ? <>Harga minimum dibenarkan: <b>{formatRM(quote.minPrice)}</b></>
+                    : 'Harga tidak boleh kurang daripada harga sistem.'}
+                </div>
               </div>
             )}
 
@@ -348,21 +352,62 @@ function BookingFlow() {
               <div className="alert warn small">Harga di bawah harga sistem. Komisen anda akan dikurangkan.</div>
             )}
 
-            <div className="row between mt">
-              <span>Booking fee (tetap)</span>
-              <b>{formatRM(quote ? quote.bookingFee : 0)}</b>
-            </div>
-
-            <label htmlFor="rc">Resit booking fee (jika ada)</label>
+            <label htmlFor="rc">Resit deposit (jika ada)</label>
             <input id="rc" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} />
 
+            {quote && (
+              <div className="pay-box mt2">
+                <h3>Butiran bayaran pelanggan</h3>
+                {quote.groups.map((g) => (
+                  <div key={`${g.type}${g.rate}${g.label}`} className="pay-row">
+                    <span>
+                      Harga semalam ({g.type === 'SPECIAL' ? g.label : g.type === 'WEEKEND' ? 'hujung minggu' : 'hari biasa'})
+                      <small> × {g.count} malam</small>
+                    </span>
+                    <span>{formatRM(g.rate)}</span>
+                  </div>
+                ))}
+                <div className="pay-row">
+                  <span>Jumlah malam ditempah</span>
+                  <span>{quote.nightCount} malam</span>
+                </div>
+                {quote.paxCharge > 0 && (
+                  <div className="pay-row">
+                    <span>
+                      Caj tetamu tambahan
+                      <small> ({quote.paxExtra} orang × {formatRM(quote.settings.paxFee)})</small>
+                    </span>
+                    <span>{formatRM(quote.paxCharge)}</span>
+                  </div>
+                )}
+                <div className="pay-row">
+                  <span>Harga penginapan{entered !== null ? ' (harga ejen)' : ''}</span>
+                  <span>{formatRM(stayPrice)}</span>
+                </div>
+                <div className="pay-row">
+                  <span>
+                    Deposit{quote.isEvent ? ' (kenduri / majlis)' : ''}
+                    <small> perlu dibayar untuk lock tarikh</small>
+                  </span>
+                  <span>{formatRM(quote.bookingFee)}</span>
+                </div>
+                <div className="pay-row total">
+                  <span>Jumlah perlu dibayar</span>
+                  <span>{formatRM(stayPrice + quote.bookingFee)}</span>
+                </div>
+                <div className="pay-note">
+                  Bayar sekarang: <b>{formatRM(quote.bookingFee)}</b> (deposit) · Baki: <b>{formatRM(stayPrice)}</b>
+                </div>
+              </div>
+            )}
+
             <div className="alert info small mt2">
-              Tarikh akan di-<b>HOLD selama {HOLD_HOURS} jam</b>. Jika booking fee tidak disahkan oleh admin dalam tempoh ini,
+              Tarikh akan di-<b>LOCK selama {HOLD_HOURS} jam</b>. Jika deposit tidak disahkan oleh admin dalam tempoh ini,
               tarikh dibuka semula secara automatik.
             </div>
 
             <button className="btn primary block" disabled={submitting || belowMin}>
-              {submitting ? 'Menyimpan…' : 'Hantar booking'}
+              {submitting ? 'Menyimpan…' : 'Hantar tempahan'}
             </button>
           </form>
         </>

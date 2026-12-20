@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
 import { api } from '@/lib/api';
+import Loading from '@/components/Loading';
 
 export default function AgentsPage() {
   return (
@@ -44,7 +45,7 @@ function Agents() {
       await api('/api/agents', { method: 'POST', body: form });
       setMsg({
         type: 'ok',
-        text: `Akaun ${form.email} dicipta. Beri email & password ini kepada agent untuk log masuk.`,
+        text: `Akaun ${form.email} dicipta. Beri email & kata laluan ini kepada ejen untuk log masuk.`,
       });
       setForm(EMPTY);
       load();
@@ -57,24 +58,24 @@ function Agents() {
 
   return (
     <>
-      <h1>Urus agent</h1>
+      <h1>Urus ejen</h1>
 
       <form className="card" onSubmit={create}>
-        <h2>Tambah agent baru</h2>
+        <h2>Tambah ejen baharu</h2>
         <label htmlFor="an">Nama</label>
         <input id="an" required value={form.fullName} onChange={set('fullName')} />
         <label htmlFor="ae">Email (untuk login)</label>
         <input id="ae" type="email" required value={form.email} onChange={set('email')} autoComplete="off" />
         <label htmlFor="ap">No. telefon</label>
         <input id="ap" type="tel" value={form.phone} onChange={set('phone')} />
-        <label htmlFor="apw">Password (min 8 aksara)</label>
+        <label htmlFor="apw">Kata laluan (min 8 aksara)</label>
         <input id="apw" type="text" required minLength={8} value={form.password} onChange={set('password')} autoComplete="off" />
         {msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
-        <button className="btn primary block mt" disabled={busy}>{busy ? 'Mencipta…' : 'Cipta akaun agent'}</button>
+        <button className="btn primary block mt" disabled={busy}>{busy ? 'Mencipta…' : 'Cipta akaun ejen'}</button>
       </form>
 
       {error && <div className="alert error">{error}</div>}
-      {!agents && !error && <p className="muted">Memuatkan…</p>}
+      {!agents && !error && <Loading />}
       {agents?.map((a) => (
         <AgentRow key={a.id} agent={a} onChanged={load} />
       ))}
@@ -121,10 +122,10 @@ function AgentRow({ agent: a, onChanged }) {
 
       {showPw && (
         <div className="mt">
-          <label>Password baru</label>
+          <label>Kata laluan baharu</label>
           <div className="row">
             <input className="grow" style={{ width: 'auto' }} type="text" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} />
-            <button className="btn primary sm" disabled={busy || pw.length < 8} onClick={() => patch({ password: pw }, 'Password ditukar.')}>
+            <button className="btn primary sm" disabled={busy || pw.length < 8} onClick={() => patch({ password: pw }, 'Kata laluan ditukar.')}>
               Simpan
             </button>
           </div>
@@ -133,7 +134,7 @@ function AgentRow({ agent: a, onChanged }) {
 
       {a.role !== 'admin' && (
         <div className="bk-actions">
-          <button className="btn sm" onClick={() => setShowPw((s) => !s)}>{showPw ? 'Tutup' : 'Tukar password'}</button>
+          <button className="btn sm" onClick={() => setShowPw((s) => !s)}>{showPw ? 'Tutup' : 'Tukar kata laluan'}</button>
           {a.active ? (
             <button className="btn danger sm" disabled={busy} onClick={() => patch({ active: false }, 'Akaun dinyahaktifkan.')}>
               Nyahaktif

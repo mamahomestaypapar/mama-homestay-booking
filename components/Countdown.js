@@ -12,7 +12,7 @@ export default function Countdown({ until }) {
 
   if (!until) return null;
   const ms = new Date(until).getTime() - now;
-  if (ms <= 0) return <span className="countdown expired">Masa HOLD tamat</span>;
+  if (ms <= 0) return <span className="countdown expired">Tempoh lock tamat</span>;
 
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);

@@ -21,8 +21,8 @@ export const POST = handle(async (req) => {
   const phone = String(body.phone || '').trim();
 
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Email tidak sah.');
-  if (password.length < 8) throw new HttpError(400, 'Password minimum 8 aksara.');
-  if (fullName.length < 2) throw new HttpError(400, 'Sila isi nama agent.');
+  if (password.length < 8) throw new HttpError(400, 'Kata laluan minimum 8 aksara.');
+  if (fullName.length < 2) throw new HttpError(400, 'Sila isi nama ejen.');
 
   const { data, error } = await sb.auth.admin.createUser({
     email,

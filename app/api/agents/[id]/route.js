@@ -23,7 +23,7 @@ export const PATCH = handle(async (req, { params }) => {
     changes.active = body.active;
   }
   if (body.password !== undefined && body.password !== '') {
-    if (String(body.password).length < 8) throw new HttpError(400, 'Password minimum 8 aksara.');
+    if (String(body.password).length < 8) throw new HttpError(400, 'Kata laluan minimum 8 aksara.');
     authUpdate.password = String(body.password);
     changes.password = 'ditukar';
   }

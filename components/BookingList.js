@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import BookingCard from './BookingCard';
 import { api } from '@/lib/api';
+import Loading from './Loading';
 
 const FILTERS = [
   { key: '', label: 'Semua' },
-  { key: 'HOLD', label: 'HOLD' },
+  { key: 'HOLD', label: 'Di-lock' },
   { key: 'CONFIRMED', label: 'Disahkan' },
   { key: 'EXPIRED', label: 'Tamat' },
   { key: 'CANCELLED', label: 'Batal' },
@@ -50,13 +51,13 @@ export default function BookingList({ scope }) {
   return (
     <>
       <div className="row between">
-        <h1>{isAdmin ? 'Semua booking' : 'Booking saya'}</h1>
+        <h1>{isAdmin ? 'Semua tempahan' : 'Tempahan saya'}</h1>
         <button className="btn sm" onClick={load}>↻ Muat semula</button>
       </div>
 
       {isAdmin && bookings && (
         <div className="stats">
-          <div className="stat"><b>{count('HOLD')}</b><span>HOLD</span></div>
+          <div className="stat"><b>{count('HOLD')}</b><span>Di-lock</span></div>
           <div className="stat"><b>{count('CONFIRMED')}</b><span>Disahkan</span></div>
           <div className="stat"><b>{count('EXPIRED')}</b><span>Tamat</span></div>
         </div>
@@ -71,15 +72,15 @@ export default function BookingList({ scope }) {
       </div>
 
       <input
-        placeholder={isAdmin ? 'Cari nama / telefon / agent' : 'Cari nama / telefon'}
+        placeholder={isAdmin ? 'Cari nama / telefon / ejen' : 'Cari nama / telefon'}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         style={{ marginBottom: 12 }}
       />
 
       {error && <div className="alert error">{error}</div>}
-      {!bookings && !error && <p className="muted">Memuatkan…</p>}
-      {bookings && list.length === 0 && <p className="muted">Tiada booking.</p>}
+      {!bookings && !error && <Loading />}
+      {bookings && list.length === 0 && <p className="muted">Tiada tempahan.</p>}
 
       {list.map((b) => (
         <BookingCard key={b.id} booking={b} isAdmin={isAdmin} onChanged={load} />

@@ -10,9 +10,9 @@ async function loadAllowed(req, params) {
   const { id } = await params;
   const ctx = await requireUser(req);
   const booking = await getBooking(ctx.sb, id);
-  if (!booking) throw new HttpError(404, 'Booking tidak dijumpai.');
+  if (!booking) throw new HttpError(404, 'Tempahan tidak dijumpai.');
   if (ctx.profile.role !== 'admin' && booking.agent_id !== ctx.profile.id) {
-    throw new HttpError(403, 'Bukan booking anda.');
+    throw new HttpError(403, 'Bukan tempahan anda.');
   }
   return { ...ctx, booking };
 }

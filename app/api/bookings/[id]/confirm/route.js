@@ -1,6 +1,7 @@
 import { handle, requireUser, readJson, HttpError } from '@/lib/auth';
 import { upsertEvent } from '@/lib/gcal';
 import { audit } from '@/lib/audit';
+import { STATUS_LABEL } from '@/lib/config';
 import { BOOKING_SELECT, flatten, getBooking } from '@/lib/bookings';
 
 export const dynamic = 'force-dynamic';
@@ -12,9 +13,9 @@ export const POST = handle(async (req, { params }) => {
   const body = await readJson(req);
 
   const existing = await getBooking(sb, id);
-  if (!existing) throw new HttpError(404, 'Booking tidak dijumpai.');
+  if (!existing) throw new HttpError(404, 'Tempahan tidak dijumpai.');
   if (!['HOLD', 'EXPIRED'].includes(existing.status)) {
-    throw new HttpError(409, `Booking ini sudah ${existing.status}.`);
+    throw new HttpError(409, `Tempahan ini sudah ${STATUS_LABEL[existing.status]}.`);
   }
 
   const nowIso = new Date().toISOString();
@@ -33,11 +34,11 @@ export const POST = handle(async (req, { params }) => {
 
   if (error) {
     if (error.code === '23P01') {
-      throw new HttpError(409, 'Tidak boleh sahkan: tarikh ini sudah diambil booking lain.');
+      throw new HttpError(409, 'Tidak boleh sahkan: tarikh ini sudah diambil tempahan lain.');
     }
     throw error;
   }
-  if (!data) throw new HttpError(409, 'Status booking baru berubah. Muat semula page.');
+  if (!data) throw new HttpError(409, 'Status tempahan baru sahaja berubah. Muat semula halaman.');
 
   const booking = flatten(data);
   let warning = null;
@@ -49,7 +50,7 @@ export const POST = handle(async (req, { params }) => {
     }
   } catch (e) {
     console.error('Google Calendar gagal', e);
-    warning = 'Booking disahkan, tetapi Google Calendar gagal dikemas kini.';
+    warning = 'Tempahan disahkan, tetapi Google Calendar gagal dikemas kini.';
   }
 
   await audit(sb, {

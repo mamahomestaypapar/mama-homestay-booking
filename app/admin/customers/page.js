@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
 import { api } from '@/lib/api';
 import { formatDate, formatRM } from '@/lib/dates';
+import Loading from '@/components/Loading';
 
 export default function CustomersPage() {
   return (
@@ -29,13 +30,13 @@ function Customers() {
 
   return (
     <>
-      <h1>Customer</h1>
+      <h1>Pelanggan</h1>
       <input placeholder="Cari nama / telefon" value={query} onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12 }} />
 
       {error && <div className="alert error">{error}</div>}
-      {!list && !error && <p className="muted">Memuatkan…</p>}
-      {list && <p className="small muted">{list.length} customer direkodkan.</p>}
-      {list && shown.length === 0 && <p className="muted">Tiada customer.</p>}
+      {!list && !error && <Loading />}
+      {list && <p className="small muted">{list.length} pelanggan direkodkan.</p>}
+      {list && shown.length === 0 && <p className="muted">Tiada pelanggan.</p>}
 
       {shown.map((c) => (
         <div key={c.id} className="card">
@@ -47,10 +48,10 @@ function Customers() {
             <a className="btn wa sm" href={`https://wa.me/${c.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           </div>
           <div className="bk-meta">
-            <div><span>Jumlah booking:</span> {c.total}</div>
+            <div><span>Jumlah tempahan:</span> {c.total}</div>
             <div><span>Disahkan:</span> {c.confirmed}</div>
             <div><span>Jumlah belanja:</span> {formatRM(c.spent)}</div>
-            <div><span>Last stay:</span> {c.lastStay ? formatDate(c.lastStay) : '-'}</div>
+            <div><span>Kali terakhir menginap:</span> {c.lastStay ? formatDate(c.lastStay) : '-'}</div>
           </div>
         </div>
       ))}
