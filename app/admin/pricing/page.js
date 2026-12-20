@@ -21,10 +21,12 @@ const FIELDS = [
   { key: 'paxFee', label: 'Caj tetamu tambahan (seorang, sekali bagi setiap tempahan)', unit: 'RM' },
   { key: 'bookingFee', label: 'Deposit biasa (untuk lock tarikh)', unit: 'RM' },
   { key: 'bookingFeeEvent', label: 'Deposit untuk kenduri / majlis', unit: 'RM' },
-  { key: 'min3to9', label: 'Harga minimum semalam: 3–9 malam', unit: 'RM' },
-  { key: 'min10plus', label: 'Harga minimum semalam: 10 malam ke atas', unit: 'RM' },
+  { key: 'min3to9', label: 'Harga minimum disyorkan semalam: 3–9 malam (paparan sahaja)', unit: 'RM' },
+  { key: 'min10plus', label: 'Harga minimum disyorkan semalam: 10 malam ke atas (paparan sahaja)', unit: 'RM' },
   { key: 'commissionFull', label: 'Komisen jika ikut harga sistem', unit: '%' },
   { key: 'commissionReduced', label: 'Komisen jika bawah harga sistem', unit: '%' },
+  { key: 'deepDiscount', label: 'Had diskaun besar (diskaun melebihi angka ini = komisen rendah)', unit: '%' },
+  { key: 'commissionLow', label: 'Komisen jika diskaun melebihi had di atas', unit: '%' },
 ];
 
 const EMPTY_SPECIAL = { name: '', startDate: '', endDate: '', price: '370' };
@@ -117,7 +119,7 @@ function Pricing() {
           </div>
         ))}
         <div className="small muted mt">
-          Peraturan minimum: 1–2 malam tidak boleh kurang daripada harga sistem. Caj tetamu tambahan sentiasa ditambah ke harga minimum.
+          Ejen boleh masukkan apa-apa harga. Harga minimum disyorkan hanya dipaparkan sebagai panduan (tiada untuk 1–2 malam).
         </div>
         {msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
         <button className="btn primary block mt" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan tetapan harga'}</button>

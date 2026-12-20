@@ -54,12 +54,6 @@ export const POST = handle(async (req) => {
   const pricing = await loadPricing(sb, row.check_in, row.check_out);
   const quote = computeQuote({ checkIn: row.check_in, checkOut: row.check_out, pax: row.pax, purpose: row.purpose, ...pricing });
   const total = row.total_price === null ? quote.systemPrice : row.total_price;
-  if (total < quote.minPrice) {
-    throw new HttpError(
-      400,
-      `Harga terlalu rendah. Harga minimum untuk ${quote.nightCount} malam ialah ${formatRM(quote.minPrice)}.`
-    );
-  }
   const commission = commissionFor(total, quote.systemPrice, pricing.settings);
   const customerId = await upsertCustomer(sb, row.customer_name, row.customer_phone);
 

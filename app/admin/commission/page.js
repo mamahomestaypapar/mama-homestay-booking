@@ -48,7 +48,7 @@ function Commission() {
         </div>
         <div className="small muted mt">
           Dikira ikut bulan <b>tarikh masuk</b>. Hanya tempahan <b>DISAHKAN</b> dikira komisen.
-          {s && <> Ikut harga sistem: <b>{s.commissionFull}%</b> · Bawah harga sistem: <b>{s.commissionReduced}%</b>.</>}
+          {s && <> Ikut harga sistem: <b>{s.commissionFull}%</b> · Bawah harga sistem: <b>{s.commissionReduced}%</b> · Diskaun lebih {s.deepDiscount}%: <b>{s.commissionLow}%</b>.</>}
         </div>
       </div>
 

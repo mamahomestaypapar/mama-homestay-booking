@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { waLink } from '@/lib/whatsapp';
 import { todayMY, diffDays, formatDate, formatDateTime, formatRM } from '@/lib/dates';
 import { HOLD_HOURS, PURPOSES } from '@/lib/config';
-import { computeQuote } from '@/lib/pricing';
+import { computeQuote, commissionFor } from '@/lib/pricing';
 
 const EMPTY_FORM = {
   customerName: '',
@@ -107,16 +107,12 @@ function BookingFlow() {
       ? computeQuote({ checkIn, checkOut, pax: form.pax, purpose: form.purpose, ...result.pricing })
       : null;
   const entered = form.totalPrice === '' ? null : Number(form.totalPrice);
-  const belowMin = quote && entered !== null && entered < quote.minPrice;
-  const belowSystem = quote && entered !== null && !belowMin && entered < quote.systemPrice;
+  const commission = quote && entered !== null ? commissionFor(entered, quote.systemPrice, quote.settings) : null;
+  const belowRecommended = quote && entered !== null && quote.minPrice !== null && entered < quote.minPrice;
   const stayPrice = quote ? (entered !== null && entered >= 0 ? entered : quote.systemPrice) : 0;
 
   async function submit(e) {
     e.preventDefault();
-    if (belowMin) {
-      setError(`Harga terlalu rendah. Harga minimum ialah ${formatRM(quote.minPrice)}.`);
-      return;
-    }
     setSubmitting(true);
     setError('');
     try {
@@ -325,10 +321,12 @@ function BookingFlow() {
                   <span>Harga sistem ({quote.nightCount} malam)</span>
                   <b className="price-total">{formatRM(quote.systemPrice)}</b>
                 </div>
+                {quote.minPrice !== null && (
+                  <div className="small">Harga minimum disyorkan: <b>{formatRM(quote.minPrice)}</b></div>
+                )}
                 <div className="small">
-                  {quote.minPrice < quote.systemPrice
-                    ? <>Harga minimum dibenarkan: <b>{formatRM(quote.minPrice)}</b></>
-                    : 'Harga tidak boleh kurang daripada harga sistem.'}
+                  Komisen: ikut harga sistem {quote.settings.commissionFull}% · bawah harga sistem {quote.settings.commissionReduced}% ·
+                  diskaun lebih {quote.settings.deepDiscount}% {quote.settings.commissionLow}%
                 </div>
               </div>
             )}
@@ -338,21 +336,27 @@ function BookingFlow() {
               id="tp"
               type="number"
               inputMode="decimal"
-              min={quote ? quote.minPrice : 0}
+              min="0"
               step="0.01"
               placeholder={quote ? String(quote.systemPrice) : ''}
               value={form.totalPrice}
               onChange={set('totalPrice')}
             />
             <div className="small muted">Biarkan kosong untuk guna harga sistem.</div>
-            {belowMin && (
-              <div className="alert error small">Bawah harga minimum. Paling rendah {formatRM(quote.minPrice)}.</div>
-            )}
-            {belowSystem && (
+            {commission && commission.tier === 'REDUCED' && (
               <div className="alert warn small">
                 Harga di bawah harga sistem ({formatRM(quote.systemPrice)}). Komisen akan dikurangkan kepada{' '}
-                <b>{quote.settings.commissionReduced}%</b> (berbanding {quote.settings.commissionFull}% jika ikut harga sistem).
+                <b>{commission.rate}%</b> (berbanding {quote.settings.commissionFull}% jika ikut harga sistem).
               </div>
+            )}
+            {commission && commission.tier === 'LOW' && (
+              <div className="alert error small">
+                Diskaun melebihi {quote.settings.deepDiscount}% daripada harga sistem ({formatRM(quote.systemPrice)}).
+                Komisen hanya <b>{commission.rate}%</b>.
+              </div>
+            )}
+            {belowRecommended && (
+              <div className="small muted">Nota: harga ini di bawah harga minimum disyorkan ({formatRM(quote.minPrice)}).</div>
             )}
 
             <label htmlFor="rc">Resit deposit (jika ada)</label>
@@ -409,7 +413,7 @@ function BookingFlow() {
               tarikh dibuka semula secara automatik.
             </div>
 
-            <button className="btn primary block" disabled={submitting || belowMin}>
+            <button className="btn primary block" disabled={submitting}>
               {submitting ? 'Menyimpan…' : 'Hantar tempahan'}
             </button>
           </form>
