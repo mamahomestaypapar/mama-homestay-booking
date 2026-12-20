@@ -349,7 +349,10 @@ function BookingFlow() {
               <div className="alert error small">Bawah harga minimum. Paling rendah {formatRM(quote.minPrice)}.</div>
             )}
             {belowSystem && (
-              <div className="alert warn small">Harga di bawah harga sistem. Komisen anda akan dikurangkan.</div>
+              <div className="alert warn small">
+                Harga di bawah harga sistem ({formatRM(quote.systemPrice)}). Komisen akan dikurangkan kepada{' '}
+                <b>{quote.settings.commissionReduced}%</b> (berbanding {quote.settings.commissionFull}% jika ikut harga sistem).
+              </div>
             )}
 
             <label htmlFor="rc">Resit deposit (jika ada)</label>

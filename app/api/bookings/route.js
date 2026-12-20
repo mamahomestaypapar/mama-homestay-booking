@@ -10,6 +10,7 @@ import { checkOneNightLimit } from '@/lib/limits';
 import { loadPricing, upsertCustomer } from '@/lib/pricingStore';
 import { computeQuote, commissionFor } from '@/lib/pricing';
 import { formatRM } from '@/lib/dates';
+import { sendAdminEmail, bookingEmail } from '@/lib/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,6 +110,9 @@ export const POST = handle(async (req) => {
     action: 'CREATE',
     details: { check_in: row.check_in, check_out: row.check_out, customer: row.customer_name, harga: total, harga_sistem: quote.systemPrice, komisen: `${commission.rate}%` },
   });
+
+  // Email peringatan kepada admin (tidak menggagalkan tempahan jika gagal)
+  await sendAdminEmail(bookingEmail(booking, 'NEW'));
 
   return Response.json({ booking, warning }, { status: 201 });
 });

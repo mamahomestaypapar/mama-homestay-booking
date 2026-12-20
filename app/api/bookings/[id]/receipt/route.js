@@ -1,6 +1,7 @@
 import { handle, requireUser, HttpError } from '@/lib/auth';
 import { audit } from '@/lib/audit';
 import { getBooking } from '@/lib/bookings';
+import { sendAdminEmail, bookingEmail } from '@/lib/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,5 +49,8 @@ export const POST = handle(async (req, { params }) => {
   await sb.from('bookings').update({ receipt_path: path, updated_at: new Date().toISOString() }).eq('id', booking.id);
   await audit(sb, { bookingId: booking.id, actorId: profile.id, action: 'UPLOAD_RECEIPT', details: { fail: safeName } });
 
+  if (booking.status === 'HOLD') {
+    await sendAdminEmail(bookingEmail({ ...booking, receipt_path: path }, 'RECEIPT'));
+  }
   return Response.json({ ok: true, receipt_path: path });
 });
